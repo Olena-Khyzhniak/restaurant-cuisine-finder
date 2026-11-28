@@ -5,8 +5,8 @@ import android.os.Bundle
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import com.example.myapplication.models.RestaurantModel
-import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -25,24 +25,30 @@ class MapListActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Configure osmdroid: set a proper user agent and local tile cache
-        val config = Configuration.getInstance()
+        // Configure osmdroid tile cache and user agent to avoid 403 errors
+        val config = org.osmdroid.config.Configuration.getInstance()
         config.load(this, androidx.preference.PreferenceManager.getDefaultSharedPreferences(this))
         config.userAgentValue = "$packageName/1.0 (Android; osmdroid)"
+
         setContentView(R.layout.activity_map_list)
 
-        // Enable Up/Back arrow
+        // Toolbar with Back Arrow button
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayShowHomeEnabled(true)
+        toolbar.setNavigationOnClickListener { finish() }
 
         // Initialise views
-        mapView    = findViewById(R.id.mapList)
-        txtTitle   = findViewById(R.id.mapTitleText)
+        mapView        = findViewById(R.id.mapList)
+        txtTitle       = findViewById(R.id.mapTitleText)
         txtDescription = findViewById(R.id.mapDescText)
-        imgPlace   = findViewById(R.id.mapImageView)
+        imgPlace       = findViewById(R.id.mapImageView)
 
-        // Configure the OSM map
+        // Configure map tiles using standard Mapnik tile source
         mapView.setTileSource(TileSourceFactory.MAPNIK)
         mapView.setMultiTouchControls(true)
+        mapView.setUseDataConnection(true)
 
         // Show OSM copyright attribution overlay
         mapView.overlays.add(CopyrightOverlay(this))
@@ -92,7 +98,7 @@ class MapListActivity : AppCompatActivity() {
         txtDescription.text = restaurant.cuisine + if (restaurant.description.isNotBlank())
             " · ${restaurant.description}" else ""
 
-        if (restaurant.imageUri != null) {
+        if (!restaurant.imageUri.isNullOrBlank()) {
             imgPlace.setImageURI(Uri.parse(restaurant.imageUri))
         } else {
             imgPlace.setImageDrawable(null)

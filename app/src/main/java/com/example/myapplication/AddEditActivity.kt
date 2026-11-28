@@ -13,28 +13,24 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.example.myapplication.models.RestaurantModel
+import java.io.File
 
 // Screen for adding a new restaurant or editing an existing one.
-// Launched with an "id" extra to edit; without it to create a new entry.
-// Uses an ExposedDropdownMenu for cuisine (DropDownList) and a RatingBar
-// instead of a plain NumberPicker-style field.
 class AddEditActivity : AppCompatActivity() {
 
     private lateinit var inputTitle: TextInputEditText
     private lateinit var inputCuisine: AutoCompleteTextView
     private lateinit var inputDescription: TextInputEditText
     private lateinit var ratingBar: RatingBar
+    private lateinit var imagePreview: ImageView
+    private lateinit var locationText: TextView
 
-    // Holds the id of the restaurant being edited, or null when adding new
     private var editingId: Long? = null
-
-    // Holds the URI of the image chosen by the user
     private var selectedImageUri: Uri? = null
-
-    // Holds the lat/lng picked from the map — defaults to Waterford
     private var selectedLat: Double = 52.245954
     private var selectedLng: Double = -7.139539
 
@@ -42,66 +38,53 @@ class AddEditActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_edit)
 
-        // Enable the Up/Back arrow in the ActionBar
+        // Toolbar with Back Arrow
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayShowHomeEnabled(true)
+        toolbar.setNavigationOnClickListener { finish() }
+
+        // Read the id passed from RestaurantListActivity or MainActivity
+        val id = intent.getLongExtra("id", -1L)
+        editingId = if (id != -1L) id else null
 
         inputTitle       = findViewById(R.id.inputTitle)
         inputCuisine     = findViewById(R.id.inputCuisine)
         inputDescription = findViewById(R.id.inputDescription)
         ratingBar        = findViewById(R.id.ratingBar)
+        imagePreview     = findViewById(R.id.imageViewAdd)
+        locationText     = findViewById(R.id.locationText)
 
-        // ── Image picker ─────────────────────────────────────────────────────
-        val imagePreview = findViewById<ImageView>(R.id.imageViewAdd)
-
-        // Restore image if editing an existing restaurant
-        if (editingId != null) {
-            val existing = AppData.restaurants.findOne(editingId!!)
-            selectedImageUri = existing?.imageUri?.let { Uri.parse(it) }
-            if (selectedImageUri != null) {
-                imagePreview.setImageURI(selectedImageUri)
-            } else {
-                imagePreview.setImageResource(android.R.drawable.ic_menu_gallery)
-            }
-        } else {
-            imagePreview.setImageResource(android.R.drawable.ic_menu_gallery)
-        }
-        val imagePicker =
-            registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-                if (uri != null) {
-                    // Keep persistent read access to the URI across app restarts
-                    try {
-                        contentResolver.takePersistableUriPermission(
-                            uri,
-                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
-                    } catch (_: SecurityException) {
-                        // Some providers may not grant persistable access
-                    }
-                    selectedImageUri = uri
-                    imagePreview.setImageURI(uri)
-                }
-            }
-        findViewById<Button>(R.id.imagePickButton).setOnClickListener {
-            imagePicker.launch(arrayOf("image/*"))
-        }
-
-        // Populate cuisine drop-down from the string-array defined in strings.xml
+        // Populate cuisine dropdown
         val cuisines = resources.getStringArray(R.array.cuisine_types)
         val cuisineAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, cuisines)
         inputCuisine.setAdapter(cuisineAdapter)
 
-        // Read the id passed from RestaurantListActivity (Edit button)
-        val id = intent.getLongExtra("id", -1L)
-        editingId = if (id != -1L) id else null
+        // Image Picker Launcher - copies picked image into internal app storage
+        val imagePicker =
+            registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+                if (uri != null) {
+                    val internalUri = saveImageToInternalStorage(uri)
+                    if (internalUri != null) {
+                        selectedImageUri = internalUri
+                        imagePreview.setImageURI(selectedImageUri)
+                        Toast.makeText(this, "Photo selected & saved!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Could not save image file", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
 
-        if (editingId != null) {
-            loadExistingRestaurant(editingId!!)
+        // Tapping either the Pick Image button or the Image Frame opens the picker
+        findViewById<Button>(R.id.imagePickButton).setOnClickListener {
+            imagePicker.launch("image/*")
+        }
+        imagePreview.setOnClickListener {
+            imagePicker.launch("image/*")
         }
 
-        // ── Map location picker ───────────────────────────────────────────────
-        val locationText = findViewById<TextView>(R.id.locationText)
-
-        // Launcher that receives lat/lng back from MapPickerActivity
+        // Map Location Launcher
         val mapPickerLauncher = registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
         ) { result ->
@@ -109,7 +92,7 @@ class AddEditActivity : AppCompatActivity() {
                 val data = result.data
                 selectedLat = data?.getDoubleExtra("latitude", selectedLat) ?: selectedLat
                 selectedLng = data?.getDoubleExtra("longitude", selectedLng) ?: selectedLng
-                locationText.text = "📍 %.5f, %.5f".format(selectedLat, selectedLng)
+                locationText.text = "📍 Location set: %.5f, %.5f".format(selectedLat, selectedLng)
             }
         }
 
@@ -120,17 +103,37 @@ class AddEditActivity : AppCompatActivity() {
             mapPickerLauncher.launch(intent)
         }
 
+        // Load existing restaurant data AFTER views and launchers are bound
+        if (editingId != null) {
+            loadExistingRestaurant(editingId!!)
+        }
+
         findViewById<MaterialButton>(R.id.btnSave).setOnClickListener { saveRestaurant() }
         findViewById<MaterialButton>(R.id.btnCancel).setOnClickListener { finish() }
     }
 
-    // The Up arrow in the ActionBar should behave like the Back button here
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true
     }
 
-    // Populates the form fields with data from an existing restaurant
+    // Copies picked content URI into app's private filesDir so it never expires
+    private fun saveImageToInternalStorage(uri: Uri): Uri? {
+        return try {
+            val inputStream = contentResolver.openInputStream(uri) ?: return null
+            val directory = File(filesDir, "restaurant_images").apply { if (!exists()) mkdirs() }
+            val file = File(directory, "img_${System.currentTimeMillis()}.jpg")
+            file.outputStream().use { outputStream ->
+                inputStream.copyTo(outputStream)
+            }
+            Uri.fromFile(file)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    // Populates form fields with data from an existing restaurant
     private fun loadExistingRestaurant(id: Long) {
         val restaurant = AppData.restaurants.findOne(id)
         if (restaurant == null) {
@@ -139,18 +142,29 @@ class AddEditActivity : AppCompatActivity() {
             return
         }
         inputTitle.setText(restaurant.title)
-        inputCuisine.setText(restaurant.cuisine, false) // 'false' prevents filtering
+        inputCuisine.setText(restaurant.cuisine, false)
         inputDescription.setText(restaurant.description)
         ratingBar.rating = restaurant.rating
-        // Restore saved coordinates and update the label
+
+        // Restore saved image
+        if (!restaurant.imageUri.isNullOrBlank()) {
+            selectedImageUri = Uri.parse(restaurant.imageUri)
+            try {
+                imagePreview.setImageURI(selectedImageUri)
+            } catch (_: Exception) {
+                imagePreview.setImageResource(android.R.drawable.ic_menu_gallery)
+            }
+        } else {
+            imagePreview.setImageResource(android.R.drawable.ic_menu_gallery)
+        }
+
+        // Restore saved location
         selectedLat = restaurant.lat
         selectedLng = restaurant.lng
-        findViewById<TextView>(R.id.locationText).text =
-            "📍 %.5f, %.5f".format(selectedLat, selectedLng)
+        locationText.text = "📍 Location set: %.5f, %.5f".format(selectedLat, selectedLng)
     }
 
-    // Builds a RestaurantModel from the form, calls validate(), then saves.
-    // IllegalArgumentException from validate() is caught and shown as a Toast.
+    // Builds a RestaurantModel from the form, calls validate(), then saves to JSON.
     private fun saveRestaurant() {
         try {
             val restaurant = RestaurantModel(
@@ -164,11 +178,9 @@ class AddEditActivity : AppCompatActivity() {
             )
 
             if (editingId == null) {
-                // No id — create a new restaurant (validate() called inside create())
                 AppData.restaurants.create(restaurant)
                 Toast.makeText(this, "Restaurant added!", Toast.LENGTH_SHORT).show()
             } else {
-                // id present — update the existing restaurant
                 restaurant.id = editingId!!
                 AppData.restaurants.update(restaurant)
                 Toast.makeText(this, "Restaurant updated!", Toast.LENGTH_SHORT).show()
@@ -177,7 +189,6 @@ class AddEditActivity : AppCompatActivity() {
             finish()
 
         } catch (e: IllegalArgumentException) {
-            // validate() throws this — show the message to the user
             Toast.makeText(
                 this,
                 e.message ?: "Please check the entered values.",
