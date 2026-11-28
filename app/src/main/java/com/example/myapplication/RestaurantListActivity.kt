@@ -136,9 +136,8 @@ class RestaurantListActivity : AppCompatActivity(),
             }
             R.id.nav_view_restaurants -> { /* already here */ }
             R.id.nav_add_restaurant   -> startActivity(Intent(this, AddEditActivity::class.java))
-            R.id.nav_about            -> {
-                startActivity(Intent(this, AboutActivity::class.java))
-            }
+            R.id.nav_view_map         -> startActivity(Intent(this, MapListActivity::class.java))
+            R.id.nav_about            -> startActivity(Intent(this, AboutActivity::class.java))
         }
         drawerLayout.closeDrawer(GravityCompat.START)
         return true
