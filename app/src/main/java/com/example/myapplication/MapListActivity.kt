@@ -45,8 +45,8 @@ class MapListActivity : AppCompatActivity() {
         txtDescription = findViewById(R.id.mapDescText)
         imgPlace       = findViewById(R.id.mapImageView)
 
-        // Configure map tiles using standard Mapnik tile source
-        mapView.setTileSource(TileSourceFactory.MAPNIK)
+        // Use DEFAULT_TILE_SOURCE — more reliable than MAPNIK on emulators
+        mapView.setTileSource(TileSourceFactory.DEFAULT_TILE_SOURCE)
         mapView.setMultiTouchControls(true)
         mapView.setUseDataConnection(true)
 

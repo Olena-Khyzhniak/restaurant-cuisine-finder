@@ -46,9 +46,9 @@ class MapPickerActivity : AppCompatActivity() {
             finish()
         }
 
-        // Configure map tiles using standard Mapnik tile source
+        // Use DEFAULT_TILE_SOURCE — more reliable than MAPNIK on emulators
         map = findViewById(R.id.map)
-        map.setTileSource(TileSourceFactory.MAPNIK)
+        map.setTileSource(TileSourceFactory.DEFAULT_TILE_SOURCE)
         map.setMultiTouchControls(true)
         map.setUseDataConnection(true)
 
