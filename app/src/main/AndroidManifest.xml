@@ -16,16 +16,15 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication">
 
-        <!-- AddEdit can be reached from both MainActivity and RestaurantListActivity;
-             declare RestaurantListActivity as default parent so Up goes back to the list -->
+        <!-- AddEditActivity parent is MainActivity so Up always returns to the main menu -->
         <activity
             android:name=".AddEditActivity"
             android:exported="false"
-            android:parentActivityName=".RestaurantListActivity"
+            android:parentActivityName=".MainActivity"
             android:label="Restaurant Details">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
-                android:value=".RestaurantListActivity" />
+                android:value=".MainActivity" />
         </activity>
 
         <!-- RestaurantListActivity — Up goes back to MainActivity -->
@@ -50,10 +49,11 @@
                 android:value=".MainActivity" />
         </activity>
 
-        <!-- MapPickerActivity — full-screen OSM map for picking a location -->
+        <!-- MapPickerActivity parent is AddEditActivity so Up arrow returns to the form -->
         <activity
             android:name=".MapPickerActivity"
             android:exported="false"
+            android:parentActivityName=".AddEditActivity"
             android:label="Pick Location" />
 
         <!-- MapListActivity — shows all restaurants as markers on a map -->
