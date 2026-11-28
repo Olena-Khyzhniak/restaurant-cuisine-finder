@@ -29,6 +29,9 @@ class MapPickerActivity : AppCompatActivity() {
         config.userAgentValue = "$packageName/1.0 (Android; osmdroid)"
         setContentView(R.layout.activity_map_picker)
 
+        // Show Up arrow in the toolbar
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
         map = findViewById(R.id.map)
         map.setTileSource(TileSourceFactory.MAPNIK)
         map.setMultiTouchControls(true)
@@ -61,7 +64,13 @@ class MapPickerActivity : AppCompatActivity() {
         }
         map.overlays.add(MapEventsOverlay(receiver))
 
-        // Return the selected point to AddEditActivity
+        // Cancel returns to AddEditActivity without changing the location
+        findViewById<Button>(R.id.cancelLocationButton).setOnClickListener {
+            setResult(Activity.RESULT_CANCELED)
+            finish()
+        }
+
+        // Confirm returns the selected coordinates to AddEditActivity
         findViewById<Button>(R.id.confirmLocationButton).setOnClickListener {
             val point = selectedPoint ?: return@setOnClickListener
             val result = intent
@@ -70,6 +79,13 @@ class MapPickerActivity : AppCompatActivity() {
             setResult(Activity.RESULT_OK, result)
             finish()
         }
+    }
+
+    // Up arrow behaves the same as Cancel
+    override fun onSupportNavigateUp(): Boolean {
+        setResult(Activity.RESULT_CANCELED)
+        finish()
+        return true
     }
 
     // Places or moves the draggable selection marker
