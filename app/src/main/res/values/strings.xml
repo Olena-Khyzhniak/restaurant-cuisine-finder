@@ -5,6 +5,7 @@
     <string name="menu_home">Home</string>
     <string name="menu_view_restaurants">View Restaurants</string>
     <string name="menu_add_restaurant">Add Restaurant</string>
+    <string name="menu_view_map">View Map</string>
     <string name="menu_about">About</string>
     <string name="about_dialog_title">About Restaurant Finder</string>
     <string name="about_dialog_message">An app for true food lovers who want to turn every lunch and dinner into an extraordinary culinary experience! Discover amazing flavours, explore delicious dishes, and make every meal unforgettable. Because great food is not just a meal - it’s a passion!</string>

@@ -14,6 +14,10 @@
         android:title="@string/menu_add_restaurant" />
 
     <item
+        android:id="@+id/nav_view_map"
+        android:title="@string/menu_view_map" />
+
+    <item
         android:id="@+id/nav_about"
         android:title="@string/menu_about" />
 
