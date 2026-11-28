@@ -45,8 +45,8 @@ class MapListActivity : AppCompatActivity() {
         txtDescription = findViewById(R.id.mapDescText)
         imgPlace       = findViewById(R.id.mapImageView)
 
-        // Use DEFAULT_TILE_SOURCE — more reliable than MAPNIK on emulators
-        mapView.setTileSource(TileSourceFactory.DEFAULT_TILE_SOURCE)
+        // Wikimedia Maps — free, no API key, works on emulators without 403
+        mapView.setTileSource(TileSourceFactory.WIKIMEDIA)
         mapView.setMultiTouchControls(true)
         mapView.setUseDataConnection(true)
 

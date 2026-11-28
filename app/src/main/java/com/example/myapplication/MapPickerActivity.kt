@@ -46,9 +46,9 @@ class MapPickerActivity : AppCompatActivity() {
             finish()
         }
 
-        // Use DEFAULT_TILE_SOURCE — more reliable than MAPNIK on emulators
+        // Wikimedia Maps — free, no API key, works on emulators without 403
         map = findViewById(R.id.map)
-        map.setTileSource(TileSourceFactory.DEFAULT_TILE_SOURCE)
+        map.setTileSource(TileSourceFactory.WIKIMEDIA)
         map.setMultiTouchControls(true)
         map.setUseDataConnection(true)
 
